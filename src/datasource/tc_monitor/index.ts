@@ -8,6 +8,25 @@ interface ServiceType {
   groupName?: string;
   hideRegion?: boolean;
 }
+
+interface ContextModule {
+  keys: () => string[];
+  <T = unknown>(id: string): T;
+}
+
+interface WebpackRequire {
+  context: (directory: string, useSubdirectories: boolean, regExp: RegExp) => ContextModule;
+}
+
+interface DatasourceModule {
+  default: new (...params: unknown[]) => { service: string };
+}
+
+interface QueryDefModule {
+  default: unknown;
+  [exportName: string]: unknown;
+}
+
 const SERVICES: ServiceType[] = [
   {
     service: 'cvm',
@@ -685,7 +704,8 @@ const hackModuleName = {
   mr: ['mrHDFS', 'mrHBASE', 'mrHIVE', 'mrNODE', 'mrPRESTO', 'mrSPARK', 'mrYARN', 'mrZOOKEEPER'],
 };
 
-const requireModule = (require as any).context('./', true, /^\.\/[a-zA-Z]\w+\/(datasource)|(query(_def)?)\.ts$/);
+const webpackRequire = require as unknown as WebpackRequire;
+const requireModule = webpackRequire.context('./', true, /^\.\/[a-zA-Z]\w+\/(datasource|query_def)\.ts$/);
 
 requireModule.keys().forEach((filePath) => {
   let [, moduleName, fileName] = filePath.split('/');
@@ -701,7 +721,7 @@ requireModule.keys().forEach((filePath) => {
 
     // datasource
     if (fileName === 'datasource.ts') {
-      const Cls = require(`${filePath}`).default;
+      const Cls = requireModule<DatasourceModule>(filePath).default;
 
       // 想办法为实例注入service，不能为prototype或则类本身注入，因为会造成互相污染，详尽mrDatasource
       Datasources[`${prefix}Datasource`] = class {
@@ -713,16 +733,12 @@ requireModule.keys().forEach((filePath) => {
         }
       };
     }
-    // query
-    if (fileName === 'query.ts') {
-      require(`${filePath}`);
-    }
     // query_def
     if (fileName === 'query_def.ts') {
       const alias = `${prefix}InstanceAliasList`;
       const getParams = `${prefix}GetInstanceQueryParams`;
 
-      const target = require(`${filePath}`);
+      const target = requireModule<QueryDefModule>(filePath);
 
       InitStates[service] = target.default; // FIXME: 这里需不需要深拷贝？
       InstanceAliasList[alias] = target[alias] ?? target['InstanceAliasList'];

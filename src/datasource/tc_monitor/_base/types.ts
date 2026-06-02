@@ -2,9 +2,10 @@ export interface MetricQuery {
   namespace: string;
   action: string;
   region: string;
+  instance?: string;
   instancealias?: string;
   display?: string;
-  [x: string]: any;
+  [x: string]: unknown;
 }
 export type EnumFilterFiledType =
   | 'inputNumber'
