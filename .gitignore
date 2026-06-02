@@ -19,6 +19,6 @@ coverage/
 .eslintcache
 
 # Grafana plugin files
-tencentcloud-monitor-app-*.zip
+tencentcloud-monitor-app-*.zip*
 
 dist
