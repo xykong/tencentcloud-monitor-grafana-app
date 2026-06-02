@@ -13,7 +13,6 @@ module.exports.getWebpackConfig = (config, options) => {
     context: path.join(__dirname, 'src'),
     entry: {
       './module': './module.ts',
-      'components/config': './components/config.ts',
       'datasource/module': './datasource/module.ts',
     },
     output: {

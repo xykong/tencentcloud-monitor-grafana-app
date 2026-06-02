@@ -225,12 +225,13 @@
     },
     {
       "type": "datasource",
-      "name": "Tencent Cloud Monitoring"
+      "name": "Tencent Cloud Monitoring",
+      "path": "datasource/plugin.json"
     }
   ],
   "dependencies": {
-    "grafanaDependency": ">=7.3",
-    "grafanaVersion": "7.3",
+    "grafanaDependency": ">=13.0.0",
+    "grafanaVersion": "13.0.1",
     "plugins": []
   }
 }

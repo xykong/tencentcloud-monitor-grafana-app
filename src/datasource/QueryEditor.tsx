@@ -1,31 +1,36 @@
 import React, { PureComponent } from 'react';
-import { DataSourceApi, QueryEditorProps } from '@grafana/data';
-import { TCMonitorDatasourceQueryCtrl } from './query-ctrl/query.ctrl';
-import { QueryCtrlRender } from './query-ctrl/QueryCtrlRender';
+import { QueryEditorProps } from '@grafana/data';
 import { MyDataSourceOptions, QueryInfo, ServiceType, ServiceTypeOptions } from './types';
 import { Alert, Tab, TabContent, TabsBar } from '@grafana/ui';
 import { LogServiceQueryEditor } from './log-service/LogServiceQueryEditor';
 import { RUMServiceQueryEditor } from './rum-service/RUMServiceQueryEditor';
 import { APMServiceQueryEditor } from './apm-service/APMServiceQueryEditor';
+import { MonitorQueryEditor } from './monitor-query/MonitorQueryEditor';
 import { DataSource } from './DataSource';
 import { setLanguage, Language } from '../locale';
 import { CoreApp } from './common/constants';
 
-type Props = QueryEditorProps<DataSource, QueryInfo, MyDataSourceOptions>;
-export class QueryEditor extends PureComponent<Props> {
-  state = {
+type Props = QueryEditorProps<DataSource, QueryInfo, MyDataSourceOptions> & {
+  app?: CoreApp;
+};
+
+interface State {
+  isAlertVisiable: boolean;
+}
+
+export class QueryEditor extends PureComponent<Props, State> {
+  state: State = {
     isAlertVisiable: false,
   };
 
-  constructor(props) {
+  constructor(props: Props) {
     super(props);
     setLanguage(props.datasource.instanceSettings.jsonData.language || Language.Chinese);
   }
 
   componentDidMount() {
     const { query } = this.props;
-    // @ts-ignore
-    const app = this.props.app as CoreApp;
+    const app = this.props.app;
     if (app === CoreApp.UnifiedAlerting) {
       //  告警页面
       this.partialOnChange({ serviceType: ServiceType.logService });
@@ -39,9 +44,8 @@ export class QueryEditor extends PureComponent<Props> {
 
   partialOnChange = (queryInfo: Partial<QueryInfo>) => {
     const { onChange, query: oldQuery } = this.props;
-    // @ts-ignore
-    const app = this.props.app as CoreApp;
-    const newQuery = { ...oldQuery, ...queryInfo } as unknown as QueryInfo;
+    const app = this.props.app;
+    const newQuery: QueryInfo = { ...oldQuery, ...queryInfo };
     if (app === CoreApp.UnifiedAlerting) {
       //  告警页面
       if (newQuery.serviceType === ServiceType.logService) {
@@ -107,11 +111,15 @@ export class QueryEditor extends PureComponent<Props> {
   }
 
   renderMonitorQueryEditor() {
-    const monitorDataSource: DataSourceApi = (this.props.datasource as any).monitorDataSource;
+    const { query, onChange, onRunQuery, datasource } = this.props;
+
     return (
-      monitorDataSource && (
-        <QueryCtrlRender {...this.props} queryCtrl={TCMonitorDatasourceQueryCtrl} datasource={monitorDataSource} />
-      )
+      <MonitorQueryEditor
+        query={query}
+        onChange={onChange}
+        onRunQuery={onRunQuery}
+        datasource={datasource.monitorDataSource}
+      />
     );
   }
 
@@ -121,14 +129,10 @@ export class QueryEditor extends PureComponent<Props> {
 
   renderRUMServiceQueryEditor() {
     const { query, onChange, onRunQuery, datasource } = this.props;
-    return (
-      <RUMServiceQueryEditor query={query} onChange={onChange} onRunQuery={onRunQuery} datasource={datasource as any} />
-    );
+    return <RUMServiceQueryEditor query={query} onChange={onChange} onRunQuery={onRunQuery} datasource={datasource} />;
   }
   renderAPMServiceQueryEditor() {
     const { query, onChange, onRunQuery, datasource } = this.props;
-    return (
-      <APMServiceQueryEditor query={query} onChange={onChange} onRunQuery={onRunQuery} datasource={datasource as any} />
-    );
+    return <APMServiceQueryEditor query={query} onChange={onChange} onRunQuery={onRunQuery} datasource={datasource} />;
   }
 }

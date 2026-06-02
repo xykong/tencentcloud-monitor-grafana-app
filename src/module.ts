@@ -1,16 +1,8 @@
 import { AppPlugin } from '@grafana/data';
-import { MonitorAppConfigCtrl } from './components/config';
+import { ConfigPage } from './components/ConfigPage';
 
-export const plugin = new AppPlugin();
-
-plugin.setComponentsFromLegacyExports({
-  ConfigCtrl: MonitorAppConfigCtrl,
+export const plugin = new AppPlugin().addConfigPage({
+  title: 'Config',
+  id: 'config',
+  body: ConfigPage,
 });
-
-// 当前React技术方案的Config页面，无法复刻 appEditCtrl.setPostUpdateHook 逻辑。
-// import { ConfigPage } from './components/ConfigPage';
-// plugin.addConfigPage({
-//   title: 'Config',
-//   id: 'config',
-//   body: ConfigPage,
-// });
