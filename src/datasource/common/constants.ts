@@ -642,8 +642,12 @@ export async function GetRequestParams(options, service, signObj: any = {}, secr
     ...(_.pick(GetServiceAPIInfo(signObj.region || '', service), ['service', 'host', 'version']) || {}),
     backendSrv,
     datasourceId,
+    datasourceUid: signObj.datasourceUid,
   };
   const sign = new Sign(signParams);
+  if (service === 'monitor') {
+    return sign.getResourceProxyRequest(getLanguage());
+  }
   const { intranet, ...headerSigned } = await sign.getHeader();
   // 传入x-tc-language实现国际化
   // zh-CN en-US ko-KR ja-JP
@@ -679,6 +683,7 @@ export async function GetRequestParamsV2(
     ...(_.pick(GetServiceAPIInfo(signObj.region || '', service), ['host', 'version']) || {}),
     backendSrv,
     datasourceId,
+    datasourceUid: signObj.datasourceUid,
   };
   options.method = 'POST';
   const sign = new SignV2(signParams);

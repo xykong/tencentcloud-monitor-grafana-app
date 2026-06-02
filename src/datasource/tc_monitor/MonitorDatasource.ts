@@ -113,7 +113,14 @@ export class TCMonitorDatasource implements DatasourceInterface {
     const services = this.getSelectedServices();
     _.forEach(services, (service) => {
       const optionsTemp = _.cloneDeep(options);
-      const targets = _.filter(optionsTemp.targets, (item) => item.service === service);
+      const targets = _.filter(optionsTemp.targets, (item) => {
+        const targetService = item.service || GetServiceFromNamespace(item.namespace || '');
+        if (targetService === service) {
+          item.service = targetService;
+          return true;
+        }
+        return false;
+      });
       optionsTemp.targets = targets;
       if (optionsTemp.targets.length > 0) {
         const promiseTemp = this[`${_.toUpper(service)}Datasource`].query(optionsTemp);

@@ -29,9 +29,21 @@ export default class Sign {
   timestamp: number;
   date: string;
   backendSrv: any;
-  datasourceId: Number;
+  datasourceId: number | string;
+  datasourceUid?: string;
   constructor(options) {
-    const { secretId, service, action, host, version, payload = '', region, backendSrv, datasourceId } = options;
+    const {
+      secretId,
+      service,
+      action,
+      host,
+      version,
+      payload = '',
+      region,
+      backendSrv,
+      datasourceId,
+      datasourceUid,
+    } = options;
     this.secretId = secretId;
     // this.secretKey = secretKey;
     this.service = service;
@@ -45,38 +57,57 @@ export default class Sign {
     this.date = nowDate.format('YYYY-MM-DD');
     this.backendSrv = backendSrv;
     this.datasourceId = datasourceId;
+    this.datasourceUid = datasourceUid;
   }
 
   async getHeader() {
     return this.getResourceHeader();
   }
 
+  getResourcePath(resourceName: string) {
+    const resourceId = this.datasourceUid || this.datasourceId;
+    const resourcePath =
+      this.datasourceUid || !Number.isInteger(Number(resourceId)) ? `uid/${resourceId}` : `${resourceId}`;
+    return `/api/datasources/${resourcePath}/resources/${resourceName}`;
+  }
+
+  getSigningPayload() {
+    return {
+      Host: this.host,
+      Service: this.service,
+      Version: this.version,
+      Action: this.action,
+      Region: this.region,
+      Timestamp: this.timestamp,
+      Method: HttpRequestMethod,
+      Uri: CanonicalUri,
+      Query: CanonicalQueryString,
+      Body: this.payload,
+      Headers: {
+        'content-type': ContentType,
+        host: this.host,
+      },
+    };
+  }
+
+  getResourceProxyRequest(language: string) {
+    return {
+      url: this.getResourcePath('proxy_v3'),
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-tc-language': language },
+      data: this.getSigningPayload(),
+    };
+  }
+
   async getResourceHeader() {
     let res: { authorization?: string; token?: string; intranet?: boolean } = {};
-    try {
-      const resp = await this.backendSrv.datasourceRequest({
-        url: `/api/datasources/${this.datasourceId}/resources/sign_v3`,
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        data: {
-          Host: this.host,
-          Service: this.service,
-          Version: this.version,
-          Action: this.action,
-          Region: this.region,
-          Timestamp: this.timestamp,
-          Method: HttpRequestMethod,
-          Uri: CanonicalUri,
-          Query: CanonicalQueryString,
-          Body: this.payload,
-          Headers: {
-            'content-type': ContentType,
-            host: this.host,
-          },
-        },
-      });
-      res = resp.data;
-    } catch (err) {}
+    const resp = await this.backendSrv.datasourceRequest({
+      url: this.getResourcePath('sign_v3'),
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      data: this.getSigningPayload(),
+    });
+    res = resp.data;
     const { authorization, token, intranet } = res;
     const grafanaVersion = (window as any).grafanaBootData?.settings?.buildInfo?.version || '0.0.0';
     const headers = {

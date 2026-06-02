@@ -26,6 +26,24 @@ interface queryConfigType {
   dim_KeyInMap: string;
 }
 
+function getProxyUrl(instanceSettings: any): string {
+  if (instanceSettings.uid) {
+    return `/api/datasources/proxy/uid/${encodeURIComponent(instanceSettings.uid)}`;
+  }
+  return (instanceSettings.url || `/api/datasources/proxy/${instanceSettings.id}`).replace(/\/$/, '');
+}
+
+function getDatasourceIdentifier(instanceSettings: any, proxyUrl?: string): string | number {
+  if (instanceSettings.uid) {
+    return instanceSettings.uid;
+  }
+  const uidMatch = (proxyUrl || instanceSettings.url)?.match(/\/api\/datasources\/proxy\/uid\/([^/]+)/);
+  if (uidMatch?.[1]) {
+    return decodeURIComponent(uidMatch[1]);
+  }
+  return instanceSettings.id;
+}
+
 export abstract class BaseDatasource implements DatasourceInterface {
   Namespace?: string;
   service: string;
@@ -70,7 +88,7 @@ export abstract class BaseDatasource implements DatasourceInterface {
     this.instanceSettings = instanceSettings;
     this.backendSrv = backendSrv;
     this.templateSrv = templateSrv;
-    this.url = instanceSettings.url;
+    this.url = getProxyUrl(instanceSettings);
     this.secretId = (instanceSettings.jsonData || {}).secretId || '';
     setLanguage(instanceSettings.jsonData.language || Language.Chinese);
   }
@@ -160,7 +178,7 @@ export abstract class BaseDatasource implements DatasourceInterface {
     }
 
     // 在instance实例的基础上查询其他数据
-    let instance = this.getVariable(query['instance']);
+    let instance = this.getVariable(query.instance);
     if (_.isArray(instance)) instance = instance[0]; // 有额外维度，仅支持实例单选情况
     if (region && action && instance) {
       try {
@@ -338,13 +356,9 @@ export abstract class BaseDatasource implements DatasourceInterface {
       return [];
     }
 
-    return Promise.all(queries)
-      .then((responses) => {
-        return _.flatten(responses);
-      })
-      .catch((error) => {
-        return [];
-      });
+    return Promise.all(queries).then((responses) => {
+      return _.flatten(responses);
+    });
   }
   getDefaultInsObj(ins: string) {
     return {} as any;
@@ -615,13 +629,22 @@ export abstract class BaseDatasource implements DatasourceInterface {
       service,
       signObj,
       this.secretId,
-      this.instanceSettings.id,
+      signObj.datasourceUid || getDatasourceIdentifier(this.instanceSettings, this.url),
       this.backendSrv
     );
     return this.backendSrv
       .datasourceRequest(options)
       .then((response) => {
-        return _.get(response, 'data.Response', {});
+        const result = _.get(response, 'data.Response', {});
+        if (result.Error) {
+          const requestId = result.RequestId ? ` RequestId=${result.RequestId}` : '';
+          throw new Error(
+            `TencentCloud ${service}.${signObj.action || 'unknown'} failed: ${result.Error.Code}: ${
+              result.Error.Message
+            }${requestId}`
+          );
+        }
+        return result;
       })
       .catch((error) => {
         throw error;

@@ -10,7 +10,7 @@ grafana-toolkit plugin:build
 
 # build back end
 go mod vendor
-mage -v
+npm run build:backend
 
 # remove images not used in plugin.json
 used_screenshots_arr=(`echo $(jq -r '.info.screenshots[].path' 'dist/plugin.json' | sed -En 's/(.*)/dist\/\1/p')`)

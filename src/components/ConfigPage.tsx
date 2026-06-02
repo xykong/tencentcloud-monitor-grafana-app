@@ -6,29 +6,24 @@ interface GlobalSettings {}
 
 type Props = PluginConfigPageProps<AppPluginMeta<GlobalSettings>>;
 
-interface State {
-  isEnabled: boolean;
-}
-
-/** 未启用
- * 当前React技术方案的Config页面，无法复刻 appEditCtrl.setPostUpdateHook 逻辑。
- */
-export class ConfigPage extends PureComponent<Props, State> {
-  constructor(props: Props) {
-    super(props);
-
-    this.state = {
-      isEnabled: false,
-    };
-  }
-
-  componentDidMount(): void {
-    this.setState(() => ({
-      isEnabled: Boolean(this.props.plugin.meta?.enabled),
-    }));
-  }
-
+export class ConfigPage extends PureComponent<Props> {
   render() {
-    return <div />;
+    const isEnabled = Boolean(this.props.plugin.meta?.enabled);
+
+    return (
+      <div>
+        <h3>Tencent Cloud Monitor</h3>
+        <p>
+          This Grafana 13 MVP focuses on restoring saved Tencent Cloud Monitoring datasource queries, including CKafka
+          dashboard panels. Configure Tencent Cloud access and enabled monitor services from the bundled Tencent Cloud
+          Monitoring datasource settings.
+        </p>
+        <p>App status: {isEnabled ? 'enabled' : 'not enabled'}</p>
+        <p>
+          Legacy dashboard-folder import automation from the Angular app configuration page is intentionally not ported
+          in this MVP; existing dashboards and manually imported dashboards continue to use the datasource runtime path.
+        </p>
+      </div>
+    );
   }
 }
