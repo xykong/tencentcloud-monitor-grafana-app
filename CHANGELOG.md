@@ -1,5 +1,14 @@
 # TencentCloud Monitor Grafana App---
 
+## [2.9.5-grafana13-mvp] - 2026-06-02
+### Modify
+- 兼容 Grafana 13：移除 Angular/legacy plugin API 入口，改为 React app/datasource 入口。
+- 保留 CKafka 已保存面板查询能力，支持 `QCE/CKAFKA` / `InstanceProCount` 等既有 dashboard 查询。
+- Grafana 13 datasource resource 路径改用 UID，避免数字 ID 路径下 `/resources/sign_v3` 返回 404。
+- 新增后端 `proxy_v3`，用于 Grafana 13 下转发 Tencent Monitor `GetMonitorData`，避免 datasource proxy 剥离 Authorization header。
+- `proxy_v3` 仅允许 `monitor.tencentcloudapi.com`、`monitor`、`2018-07-24`、`GetMonitorData`、`POST`、`/` 和空 query，并覆盖签名 header，避免成为通用签名代理。
+- 增加 Grafana 13 兼容性检查、插件制品检查以及 CKafka/signing/proxy regression tests。
+
 ## [2.9.5] - 2024-12-02
 ### Modify
 - 其他已知问题修复
